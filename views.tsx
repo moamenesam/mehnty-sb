@@ -1457,7 +1457,9 @@ export function AdminPage({
           </p>
         </div>
         <div className="btnrow">
-          <span className="chip sm">{counts.users} {t('users', 'مستخدم')}</span>
+          <span className="chip sm">
+            {counts.users} {counts.users === 1 ? t('user', 'مستخدم') : t('users', 'مستخدمين')}
+          </span>
           <span className="chip sm">{counts.open} {t('open', 'مفتوح')}</span>
           <span className="chip sm">{counts.active} {t('active', 'شغال')}</span>
           <span className="chip sm">{counts.done} {t('done', 'منتهي')}</span>
