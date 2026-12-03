@@ -76,6 +76,7 @@ export interface Notif {
   id: string;
   kind: string;
   requestId: string;
+  actorId?: string;
   read: boolean;
   at: string;
 }
@@ -156,6 +157,7 @@ export async function refresh(): Promise<void> {
   const { data: sess } = await sb.auth.getSession();
   const meId = sess.session?.user.id || null;
   if (!meId) {
+    stopRealtime();
     db = { users: [], requests: [], session: null, notifs: [] };
     ready = true;
     notify();
@@ -242,7 +244,14 @@ export async function refresh(): Promise<void> {
 
   const notifRows: Notif[] = ((notifs.data as Row[]) || [])
     .filter((n) => n.user_id === meId)
-    .map((n) => ({ id: n.id, kind: n.kind, requestId: n.request_id, read: n.read === true, at: n.created_at }));
+    .map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      requestId: n.request_id || '',
+      actorId: n.actor_id || undefined,
+      read: n.read === true,
+      at: n.created_at,
+    }));
 
   P.setPhotoPaths(
     photoRows.reduce((acc: Record<string, string>, p) => {
@@ -254,6 +263,40 @@ export async function refresh(): Promise<void> {
   db = { users, requests, session: meId, notifs: notifRows };
   ready = true;
   notify();
+  startRealtime();
+}
+
+/* ---------- realtime: keep every open screen current without polling ---------- */
+
+let chan: ReturnType<typeof sb.channel> | null = null;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    refresh().catch(() => {});
+  }, 350);
+}
+
+export function startRealtime(): void {
+  if (chan || !db.session) return;
+  chan = sb
+    .channel('mehnty-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'request_events' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'price_quotes' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'request_photos' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, scheduleRefresh)
+    .subscribe();
+}
+
+export function stopRealtime(): void {
+  if (chan) {
+    sb.removeChannel(chan);
+    chan = null;
+  }
 }
 
 export function boot(): Promise<void> {
@@ -403,6 +446,7 @@ export async function signIn(phoneRaw: string, password: string): Promise<{ ok: 
 }
 
 export async function signOut(): Promise<void> {
+  stopRealtime();
   await sb.auth.signOut();
   db = { users: [], requests: [], session: null, notifs: [] };
   notify();
@@ -745,4 +789,4 @@ export function fmtDate(iso: string, lang: string): string {
   } catch (e) {
     return d.toISOString().slice(0, 16).replace('T', ' ');
   }
-    }
+}
