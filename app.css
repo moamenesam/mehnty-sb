@@ -1361,3 +1361,72 @@ textarea.inp {
   border-color: #f3c9c4;
   background: #fff;
 }
+
+/* ---------- account: read-only data block, password reveal, delete account ---------- */
+.sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sechead .h2 {
+  margin: 0;
+}
+.editbtn {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--b);
+  background: #fff;
+  color: var(--t2);
+  border-radius: 10px;
+  padding: 0;
+}
+.editbtn:hover {
+  border-color: var(--p);
+  color: var(--p);
+}
+.editbtn[aria-pressed='true'] {
+  background: var(--p-l);
+  border-color: var(--p);
+  color: var(--p-d);
+}
+.kv.datarows {
+  gap: 14px;
+}
+.kv.datarows dd {
+  font-weight: 600;
+}
+.pickchip:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.pickchip:disabled:not(.on) {
+  display: none;
+}
+.btn.ghost.dangerline {
+  color: #b42318;
+  border-color: #f3c9c4;
+  background: #fff;
+}
+.btn.ghost.dangerline:hover {
+  border-color: #b42318;
+  background: #fdf4f3;
+}
+.confirmbox {
+  margin-top: 12px;
+  border: 1px solid #f3c9c4;
+  background: #fdf4f3;
+  border-radius: 14px;
+  padding: 14px;
+}
+.confirmq {
+  margin: 0 0 6px;
+  font-weight: 700;
+  font-size: 15px;
+  color: #b42318;
+}
