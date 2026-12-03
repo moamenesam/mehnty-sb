@@ -990,6 +990,11 @@ textarea.inp {
     display: none;
   }
 
+  .tbl .tr > .chip {
+    justify-self: start;
+    width: fit-content;
+  }
+
   .tbl .tr > .col2,
   .tbl .tr > .col3 {
     grid-column: 1 / -1;
