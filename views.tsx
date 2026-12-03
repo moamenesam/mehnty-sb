@@ -1988,6 +1988,75 @@ export function AdminUserPage({ id, navigate }: { id: string; navigate: (p: stri
   );
 }
 
+export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: string) => void }) {
+  useDB();
+  const lang = useLang();
+  return (
+    <div className="wrap">
+      <button className="iconbtn" onClick={() => navigate('/account')}>
+        {t('Back', 'رجوع')}
+      </button>
+      <div className="pagehead" style={{ marginTop: 14 }}>
+        <div className="grow">
+          <h1 className="h1">{t('Settings', 'الإعدادات')}</h1>
+          <p className="muted">{t('Privacy and your account.', 'الخصوصية وحسابك.')}</p>
+        </div>
+      </div>
+
+      <div className="card pad">
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Privacy', 'الخصوصية')}
+        </h2>
+        <ul className="plainlist">
+          <li>
+            {t(
+              'Your name, mobile number and area are shown only to the people on a request with you, and to the admin.',
+              'اسمك ورقم موبايلك ومنطقتك بيظهروا بس للناس اللي معاك على طلب، وللإدارة.'
+            )}
+          </li>
+          <li>
+            {t(
+              'Photos on a request are visible to the customer, the technician and the admin on that request.',
+              'صور الطلب بتظهر للعميل والفني والإدارة على نفس الطلب.'
+            )}
+          </li>
+          <li>
+            {t(
+              'Your documents (national ID and criminal record) are visible to the admin only.',
+              'مستنداتك (البطاقة والفيش) بتظهر للإدارة بس.'
+            )}
+          </li>
+          <li>
+            {t('Your number is not published, and we do not sell data.', 'رقمك مش منشور، وإحنا مش بنبيع بيانات.')}
+          </li>
+        </ul>
+      </div>
+
+      <div className="card pad" style={{ marginTop: 14 }}>
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Account', 'الحساب')}
+        </h2>
+        <button className="rowbtn" onClick={() => navigate('/account')}>
+          <b>{t('Edit account', 'تعديل الحساب')}</b>
+          <span>{t('Name, number, area and photos', 'الاسم والرقم والمنطقة والصور')}</span>
+        </button>
+      </div>
+
+      <div style={{ marginTop: 26 }}>
+        <button
+          className="btn ghost block logoutbtn"
+          onClick={() => {
+            S.signOut();
+            navigate('/');
+          }}
+        >
+          {t('Log out', 'تسجيل خروج')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: string) => void }) {
   useDB();
   const lang = useLang();
@@ -2104,7 +2173,24 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
         })()}
       </div>
 
-      <div className="card pad">
+            <div className="acctmenu">
+        <button
+          className="rowbtn"
+          onClick={() => {
+            const el = document.getElementById('edit-account');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        >
+          <b>{t('Edit account', 'تعديل الحساب')}</b>
+          <span>{t('Name, number, area and photos', 'الاسم والرقم والمنطقة والصور')}</span>
+        </button>
+        <button className="rowbtn" onClick={() => navigate('/settings')}>
+          <b>{t('Settings', 'الإعدادات')}</b>
+          <span>{t('Privacy and log out', 'الخصوصية وتسجيل الخروج')}</span>
+        </button>
+      </div>
+      <div id="edit-account" />
+<div className="card pad">
         <h2 className="h2" style={{ marginTop: 0 }}>
           {t('Profile', 'البيانات')}
         </h2>
@@ -2281,4 +2367,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-      }
+}
