@@ -18,3 +18,5 @@ if (css) html = html.split(`assets/${css}`).join(`assets/app.css?v=${cssHash}`);
 writeFileSync(`${dist}/index.html`, html);
 copyFileSync(`${dist}/index.html`, `${dist}/404.html`);
 console.log('stable asset names written for', js, css || '');
+
+// deploy trigger
