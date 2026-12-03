@@ -270,6 +270,7 @@ export async function refresh(): Promise<void> {
 
 let chan: ReturnType<typeof sb.channel> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 function scheduleRefresh() {
   if (refreshTimer) clearTimeout(refreshTimer);
@@ -289,13 +290,24 @@ export function startRealtime(): void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'price_quotes' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'request_photos' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, scheduleRefresh)
-    .subscribe();
+    .subscribe((status: string) => {
+      if (status !== 'SUBSCRIBED') console.warn('mehnty realtime:', status);
+    });
+  /* Safety net: if the live socket drops, screens still catch up on their own. */
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') scheduleRefresh();
+  }, 25000);
 }
 
 export function stopRealtime(): void {
   if (chan) {
     sb.removeChannel(chan);
     chan = null;
+  }
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
   }
 }
 
