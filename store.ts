@@ -263,12 +263,13 @@ export async function refresh(): Promise<void> {
   db = { users, requests, session: meId, notifs: notifRows };
   ready = true;
   notify();
-  startRealtime();
+  void startRealtime();
 }
 
 /* ---------- realtime: keep every open screen current without polling ---------- */
 
 let chan: ReturnType<typeof sb.channel> | null = null;
+let chan2: ReturnType<typeof sb.channel> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -280,19 +281,65 @@ function scheduleRefresh() {
   }, 350);
 }
 
-export function startRealtime(): void {
+let authWired = false;
+
+function setRealtimeAuth(token: string) {
+  const rt = sb.realtime as unknown as { setAuth?: (t: string) => void };
+  if (rt && typeof rt.setAuth === 'function') rt.setAuth(token);
+}
+
+/* The realtime socket needs the signed-in user's token; an anon-only socket is
+   silently filtered by RLS and delivers nothing. Re-subscribe on every session change. */
+function wireAuth() {
+  if (authWired) return;
+  authWired = true;
+  sb.auth.onAuthStateChange((event, session) => {
+    const token = session?.access_token;
+    if (!token) {
+      stopRealtime();
+      return;
+    }
+    setRealtimeAuth(token);
+    if (event === 'TOKEN_REFRESHED') return;
+    if (chan) {
+      sb.removeChannel(chan);
+      chan = null;
+    }
+    if (chan2) {
+      sb.removeChannel(chan2);
+      chan2 = null;
+    }
+    void startRealtime();
+  });
+}
+
+export async function startRealtime(): Promise<void> {
   if (chan || !db.session) return;
+  wireAuth();
+  const { data } = await sb.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return;
+  setRealtimeAuth(token);
+  if (chan) return;
+  /* Only tables that are in the realtime publication belong on the main channel: a
+     binding to an unpublished table makes the server accept the join and then deliver
+     nothing at all, which is exactly how chat went silent. */
   chan = sb
     .channel('mehnty-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'request_events' }, scheduleRefresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'price_quotes' }, scheduleRefresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'request_photos' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, scheduleRefresh)
     .subscribe((status: string) => {
       if (status !== 'SUBSCRIBED') console.warn('mehnty realtime:', status);
     });
+  /* Photos and quotes are not published yet; they get their own channel so they can
+     never take the main one down. */
+  chan2 = sb
+    .channel('mehnty-live-extra')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'price_quotes' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'request_photos' }, scheduleRefresh)
+    .subscribe();
   /* Safety net: if the live socket drops, screens still catch up on their own. */
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(() => {
@@ -304,6 +351,10 @@ export function stopRealtime(): void {
   if (chan) {
     sb.removeChannel(chan);
     chan = null;
+  }
+  if (chan2) {
+    sb.removeChannel(chan2);
+    chan2 = null;
   }
   if (pollTimer) {
     clearInterval(pollTimer);
@@ -454,6 +505,17 @@ export async function signIn(phoneRaw: string, password: string): Promise<{ ok: 
     notify();
     return { ok: false, error: 'suspended' };
   }
+  return { ok: true };
+}
+
+export async function deleteAccount(): Promise<{ ok: boolean; error?: string }> {
+  const me = currentUser();
+  if (!me) return { ok: false, error: 'nouser' };
+  /* Client cannot delete the auth user (no service role), so the profile is marked
+     inactive: sign-in is refused and the admin sees the account as suspended. */
+  const { error } = await sb.from('profiles').update({ active: false }).eq('id', me.id);
+  if (error) return { ok: false, error: 'write' };
+  await signOut();
   return { ok: true };
 }
 
