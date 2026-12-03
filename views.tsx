@@ -1344,11 +1344,24 @@ export function TechnicianPage({
 
       {!user.verified && (
         <div className="alert err" style={{ marginBottom: 14 }}>
-          <b>{t('Your documents were sent to the admin.', 'مستنداتك اتبعتت للإدارة.')}</b>
-          <br />
-          {t(
-            'You can see requests now, but you cannot quote until an admin approves you.',
-            'تقدر تشوف الطلبات دلوقتي، بس مش هتقدر تحدد سعر لحد ما الإدارة توافق عليك.'
+          {user.docs && user.docs.idCard && user.docs.criminal ? (
+            <>
+              <b>{t('Your documents were sent to the admin.', 'مستنداتك اتبعتت للإدارة.')}</b>
+              <br />
+              {t(
+                'You can see requests now, but you cannot quote until an admin approves you.',
+                'تقدر تشوف الطلبات دلوقتي، بس مش هتقدر تحدد سعر لحد ما الإدارة توافق عليك.'
+              )}
+            </>
+          ) : (
+            <>
+              <b>{t('Your documents are not uploaded yet.', 'مستنداتك لسه مرفوعة.')}</b>
+              <br />
+              {t(
+                'Upload your national ID photo and your criminal record from your account page. You cannot quote until an admin approves you.',
+                'ارفع صورة البطاقة والفيش الجنائي من صفحة حسابك. مش هتقدر تحدد سعر لحد ما الإدارة توافق عليك.'
+              )}
+            </>
           )}
         </div>
       )}
@@ -1965,6 +1978,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
   const [area, setArea] = useState(user.area || '');
   const [cats, setCats] = useState<string[]>(S.techCats(user.id));
   const [docBusy, setDocBusy] = useState(false);
+  const [docErr, setDocErr] = useState('');
 
   async function uploadDoc(which: 'idCard' | 'criminal', e: ChangeEvent<HTMLInputElement>) {
     const f = (e.target.files || [])[0];
@@ -1979,7 +1993,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       const crimPath = which === 'criminal' ? path : other.criminal || '';
       if (idPath && crimPath) await S.setUserDocs(user.id, idPath, crimPath);
     } catch (er) {
-      /* storage blocked - nothing changes */
+      setDocErr(t('The upload did not go through. Try again.', 'الرفع متمّش. جرّب تاني.'));
     }
     setDocBusy(false);
   }
@@ -2167,6 +2181,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
                   {user.docs && user.docs.criminal ? t('Replace certificate', 'غيّر الفيش') : t('Upload certificate', 'ارفع الفيش')}
                   <input type="file" accept="image/*" onChange={(e) => uploadDoc('criminal', e)} disabled={docBusy} />
                 </label>
+                {docErr && <p className="muted" style={{ color: '#B42318' }}>{docErr}</p>}
               </div>
             </div>
           )}
@@ -2247,4 +2262,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-    }
+                                                             }
