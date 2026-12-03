@@ -47,6 +47,8 @@ const NOTE_LABEL: Record<string, { en: string; ar: string }> = {
   cancelled: { en: 'Request cancelled', ar: 'الطلب اتلغى' },
   rated_technician: { en: 'Customer rated the technician', ar: 'العميل قيّم الفني' },
   rated_customer: { en: 'Technician rated the customer', ar: 'الفني قيّم العميل' },
+  payment_collected: { en: 'Payment collected', ar: 'الدفع اتحصّل' },
+  payment_unset: { en: 'Payment marked as not collected', ar: 'الدفع اتشال' },
 };
 
 /* average rating, computed from stored ratings */
@@ -85,8 +87,18 @@ export function Timeline({ events }: { events: S.ReqEvent[] }) {
   return (
     <ul className="timeline">
       {events.map((e, i) => {
-        const note = e.kind === 'note' && e.text ? NOTE_LABEL[e.text] : null;
-        const label = note ? (getLang() === 'ar' ? note.ar : note.en) : statusLabel(e.status);
+        const raw = e.kind === 'note' && e.text ? e.text : '';
+        const cancel = raw.match(/^cancelled:\s*(.+)$/);
+        const note = raw && !cancel ? NOTE_LABEL[raw] : null;
+        let label = statusLabel(e.status);
+        if (cancel) {
+          label =
+            (getLang() === 'ar' ? NOTE_LABEL.cancelled.ar : NOTE_LABEL.cancelled.en) + ': ' + cancel[1];
+        } else if (note) {
+          label = getLang() === 'ar' ? note.ar : note.en;
+        } else if (raw) {
+          label = raw;
+        }
         return (
           <li key={i}>
             <b>{e.note ? label + ': ' + e.note : label}</b>
@@ -2269,4 +2281,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-}
+      }
