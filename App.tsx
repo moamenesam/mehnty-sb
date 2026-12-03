@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent, ChangeEvent } from 'react';
 import * as S from './store';
 import * as P from './photos';
 import { t, getLang, setLang, initLang } from './i18n';
+import { BRAND_MARK, BRAND_WORD } from './brand';
 import {
   useDB,
   useLang,
@@ -9,6 +10,7 @@ import {
   TechnicianPage,
   AdminPage,
   AccountPage,
+  SettingsPage,
   TechProfilePage,
   NotificationsPage,
 } from './views';
@@ -39,7 +41,53 @@ function routeOf(p: string) {
   return path;
 }
 
+const BRAND_SRC = BRAND_MARK;
+
 /* ---------- language button ---------- */
+/* ---------- icons (inline, no dependency) ---------- */
+
+function IconBell() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+    </svg>
+  );
+}
+
+function IconPencil() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+function IconGear() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </svg>
+  );
+}
+
+/* Small language control: two tiny segments, the active one lifted. */
+function LangToggle() {
+  const lang = useLang();
+  return (
+    <div className="langswitch" role="group" aria-label="Language">
+      <button type="button" className={lang === 'ar' ? 'on' : ''} onClick={() => setLang('ar')} aria-label="العربية" title="العربية">
+        ع
+      </button>
+      <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')} aria-label="English" title="English">
+        EN
+      </button>
+    </div>
+  );
+}
+
 
 function LangButton() {
   const lang = useLang();
@@ -147,7 +195,7 @@ function Auth() {
   return (
     <div className="auth">
       <div className="authcard">
-        <div className="mark">M</div>
+        <img className="markimg" src={BRAND_SRC} alt="Mehnty" />
         <h1>{mode === 'in' ? t('Welcome back', 'أهلاً بيك تاني') : t('Create your account', 'اعمل حسابك')}</h1>
         <p className="sub">
           {mode === 'in'
@@ -319,7 +367,7 @@ export default function App() {
     return (
       <div className="auth">
         <div className="authcard">
-          <div className="mark">M</div>
+          <img className="markimg" src={BRAND_SRC} alt="Mehnty" />
           <p className="sub">{t('Loading...', 'بتحميل...')}</p>
         </div>
       </div>
@@ -330,7 +378,7 @@ export default function App() {
   const home = '/' + user.role;
   let section = sub[0] || user.role;
 
-  const openSections = ['account', 'tech', 'notifications', user.role];
+  const openSections = ['account', 'settings', 'tech', 'notifications', user.role];
   if (openSections.indexOf(section) < 0) {
     section = user.role;
     sub.length = 0;
@@ -345,6 +393,8 @@ export default function App() {
     view = <NotificationsPage user={user} navigate={navigate} />;
   } else if (section === 'account') {
     view = <AccountPage user={user} navigate={navigate} />;
+  } else if (section === 'settings') {
+    view = <SettingsPage user={user} navigate={navigate} />;
   } else if (section === 'customer' && user.role === 'customer') {
     view = <CustomerPage user={user} sub={sub.slice(1)} navigate={navigate} />;
   } else if (section === 'technician' && user.role === 'technician') {
@@ -367,42 +417,31 @@ export default function App() {
             e.preventDefault();
             navigate(home);
           }}
+          aria-label="Mehnty"
         >
-          <span className="mark">M</span>
-          <span className="btxt">
-            <b>Mehnty</b>
-            <span>{t('Home services', 'خدمات منزلية')}</span>
-          </span>
+          <img className="brandmark" src={BRAND_SRC} alt="Mehnty" />
+          <img className="brandword" src={BRAND_WORD} alt="" aria-hidden="true" />
         </a>
         <span className="spacer" />
         <button
           type="button"
-          className={'userchip' + (section === 'account' ? ' on' : '')}
-          onClick={() => navigate('/account')}
-          title={t('My account', 'حسابي')}
-        >
-          <span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span>
-          <span className="who-txt">
-            <b>{user.name}</b>
-            <span>{roleLabel}</span>
-          </span>
-          <span className="chip-lab">{t('Account', 'حسابي')}</span>
-        </button>
-        <button
-          type="button"
-          className={'iconbtn' + (section === 'notifications' ? ' on' : '')}
+          className={'hdrbtn' + (section === 'notifications' ? ' on' : '')}
           onClick={() => navigate('/notifications')}
           aria-label={t('Notifications', 'التنبيهات')}
           title={t('Notifications', 'التنبيهات')}
         >
-          {t('Alerts', 'تنبيهات')}
-          {S.notifications(user.id).filter((x) => !x.read).length > 0
-            ? ' (' + S.notifications(user.id).filter((x) => !x.read).length + ')'
-            : ''}
+          <IconBell />
+          {S.notifications(user.id).filter((x) => !x.read).length > 0 && <span className="badge">{S.notifications(user.id).filter((x) => !x.read).length}</span>}
         </button>
-        <LangButton />
-        <button className="iconbtn" onClick={() => { S.signOut(); navigate('/'); }}>
-          {t('Log out', 'خروج')}
+        <LangToggle />
+        <button
+          type="button"
+          className={'hdravatar' + (section === 'account' || section === 'settings' ? ' on' : '')}
+          onClick={() => navigate('/account')}
+          aria-label={t('Account', 'الحساب')}
+          title={t('Account', 'الحساب')}
+        >
+          {user.name.slice(0, 1).toUpperCase()}
         </button>
       </header>
       <main>{view}</main>
