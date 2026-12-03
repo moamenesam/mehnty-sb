@@ -13,6 +13,24 @@ import {
   URGENCIES,
 } from './i18n';
 
+function IconPencilSmall() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+function IconXSmall() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
 export function useDB() {
   return useSyncExternalStore(S.subscribe, S.getDB);
 }
@@ -1991,6 +2009,22 @@ export function AdminUserPage({ id, navigate }: { id: string; navigate: (p: stri
 export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: string) => void }) {
   useDB();
   const lang = useLang();
+  const [delAsk, setDelAsk] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delErr, setDelErr] = useState('');
+
+  async function doDelete() {
+    setDelBusy(true);
+    setDelErr('');
+    const res = await S.deleteAccount();
+    setDelBusy(false);
+    if (!res.ok) {
+      setDelErr(t('The account was not deleted. Try again.', 'الحساب متمسحش. جرّب تاني.'));
+      return;
+    }
+    navigate('/');
+  }
+
   return (
     <div className="wrap">
       <button className="iconbtn" onClick={() => navigate('/account')}>
@@ -2052,6 +2086,30 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
         >
           {t('Log out', 'تسجيل خروج')}
         </button>
+        {!delAsk ? (
+          <button className="btn ghost block logoutbtn" style={{ marginTop: 10 }} onClick={() => setDelAsk(true)}>
+            {t('Delete account', 'حذف حساب')}
+          </button>
+        ) : (
+          <div className="confirmbox">
+            <p className="confirmq">{t('Delete the account permanently?', 'حذف الحساب نهائي؟')}</p>
+            <p className="muted">
+              {t(
+                'Your requests, messages and photos stop being available, and this number cannot sign in again.',
+                'طلباتك ورسائلك وصورك مش هتكون متاحة، والرقم ده مش هيعرف يدخل تاني.'
+              )}
+            </p>
+            {delErr && <div className="alert err">{delErr}</div>}
+            <div className="btnrow">
+              <button className="btn danger" disabled={delBusy} onClick={doDelete}>
+                {delBusy ? t('Deleting...', 'بمسح...') : t('Yes, delete it', 'أيوة، احذف الحساب')}
+              </button>
+              <button className="btn ghost" disabled={delBusy} onClick={() => setDelAsk(false)}>
+                {t('Cancel', 'إلغاء')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -2093,6 +2151,8 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
   const [again, setAgain] = useState('');
   const [wmsg, setWmsg] = useState('');
   const [werr, setWerr] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
 
   const areaLabel = user.role === 'technician' ? t('Service area', 'منطقة الخدمة') : t('Address', 'العنوان');
 
@@ -2123,6 +2183,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
     setName(name.trim());
     setPhone(S.normalizePhone(phone));
     setArea(area.trim());
+    setEditing(false);
     setPmsg(t('Saved.', 'تم الحفظ.'));
   }
 
@@ -2142,6 +2203,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
     setCur('');
     setNext('');
     setAgain('');
+    setPwOpen(false);
     setWmsg(t('Password changed.', 'تم تغيير كلمة السر.'));
   }
 
@@ -2191,12 +2253,43 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </div>
       <div id="edit-account" />
 <div className="card pad">
-        <h2 className="h2" style={{ marginTop: 0 }}>
-          {t('Profile', 'البيانات')}
-        </h2>
+        <div className="sechead">
+          <h2 className="h2" style={{ marginTop: 0 }}>
+            {t('Profile', 'البيانات')}
+          </h2>
+          <button
+            type="button"
+            className="editbtn"
+            aria-label={editing ? t('Stop editing', 'إلغاء التعديل') : t('Edit profile', 'تعديل البيانات')}
+            aria-pressed={editing}
+            onClick={() => setEditing((v) => !v)}
+          >
+            {editing ? <IconXSmall /> : <IconPencilSmall />}
+          </button>
+        </div>
         {pmsg && <div className="alert ok">{pmsg}</div>}
         {perr && <div className="alert err">{msgFor(perr)}</div>}
         <form onSubmit={saveProfile} noValidate>
+          {!editing && (
+            <dl className="kv datarows">
+              <div>
+                <dt>{t('Full name', 'الاسم بالكامل')}</dt>
+                <dd>{user.name}</dd>
+              </div>
+              <div>
+                <dt>{t('Mobile number', 'رقم الموبايل')}</dt>
+                <dd dir="ltr">{user.phone}</dd>
+              </div>
+              {user.role !== 'admin' && (
+                <div>
+                  <dt>{areaLabel}</dt>
+                  <dd>{user.area || t('Not set', 'مش محدد')}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          {editing && (
+            <>
           <div className="field">
             <label className="lab" htmlFor="acc-name">
               {t('Full name', 'الاسم بالكامل')}
@@ -2223,6 +2316,8 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
               </label>
               <input id="acc-area" className="inp" value={area} onChange={(e) => setArea(e.target.value)} dir="auto" />
             </div>
+          )}
+            </>
           )}
           {user.role === 'technician' && (
             <div className="field">
@@ -2304,6 +2399,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
                       key={c.key}
                       type="button"
                       className={'pickchip' + (on ? ' on' : '')}
+                      disabled={!editing}
                       onClick={() => setCats(on ? cats.filter((x) => x !== c.key) : [...cats, c.key])}
                     >
                       {catLabel(c.key)}
@@ -2313,11 +2409,13 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
               </div>
             </div>
           )}
-          <div className="btnrow" style={{ marginTop: 16 }}>
-            <button className="btn" type="submit">
-              {t('Save changes', 'حفظ التعديلات')}
-            </button>
-          </div>
+          {editing && (
+            <div className="btnrow" style={{ marginTop: 16 }}>
+              <button className="btn" type="submit">
+                {t('Save changes', 'حفظ التعديلات')}
+              </button>
+            </div>
+          )}
         </form>
       </div>
 
@@ -2327,38 +2425,57 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
         </h2>
         {wmsg && <div className="alert ok">{wmsg}</div>}
         {werr && <div className="alert err">{msgFor(werr)}</div>}
-        <form onSubmit={savePassword} noValidate>
-          <div className="field">
-            <label className="lab" htmlFor="acc-cur">
-              {t('Current password', 'كلمة السر الحالية')}
-            </label>
-            <input id="acc-cur" className="inp" type="password" value={cur} onChange={(e) => setCur(e.target.value)} />
-          </div>
-          <div className="field">
-            <label className="lab" htmlFor="acc-new">
-              {t('New password', 'كلمة السر الجديدة')}
-            </label>
-            <input
-              id="acc-new"
-              className="inp"
-              type="password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              placeholder={t('At least 6 characters', '6 حروف على الأقل')}
-            />
-          </div>
-          <div className="field">
-            <label className="lab" htmlFor="acc-again">
-              {t('New password again', 'كلمة السر الجديدة تاني')}
-            </label>
-            <input id="acc-again" className="inp" type="password" value={again} onChange={(e) => setAgain(e.target.value)} />
-          </div>
-          <div className="btnrow" style={{ marginTop: 16 }}>
-            <button className="btn alt" type="submit">
-              {t('Change password', 'تغيير كلمة السر')}
-            </button>
-          </div>
-        </form>
+        {!pwOpen ? (
+          <button type="button" className="btn ghost block dangerline" onClick={() => setPwOpen(true)}>
+            {t('Change password', 'تغيير كلمة السر')}
+          </button>
+        ) : (
+          <form onSubmit={savePassword} noValidate>
+            <div className="field">
+              <label className="lab" htmlFor="acc-cur">
+                {t('Current password', 'كلمة السر الحالية')}
+              </label>
+              <input id="acc-cur" className="inp" type="password" value={cur} onChange={(e) => setCur(e.target.value)} />
+            </div>
+            <div className="field">
+              <label className="lab" htmlFor="acc-new">
+                {t('New password', 'كلمة السر الجديدة')}
+              </label>
+              <input
+                id="acc-new"
+                className="inp"
+                type="password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                placeholder={t('At least 6 characters', '6 حروف على الأقل')}
+              />
+            </div>
+            <div className="field">
+              <label className="lab" htmlFor="acc-again">
+                {t('New password again', 'كلمة السر الجديدة تاني')}
+              </label>
+              <input id="acc-again" className="inp" type="password" value={again} onChange={(e) => setAgain(e.target.value)} />
+            </div>
+            <div className="btnrow" style={{ marginTop: 16 }}>
+              <button className="btn" type="submit">
+                {t('Change password', 'تغيير كلمة السر')}
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setPwOpen(false);
+                  setCur('');
+                  setNext('');
+                  setAgain('');
+                  setWerr('');
+                }}
+              >
+                {t('Cancel', 'إلغاء')}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       <p className="muted" style={{ marginTop: 18 }}>
@@ -2367,4 +2484,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-}
+                      }
