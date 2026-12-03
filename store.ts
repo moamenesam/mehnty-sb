@@ -297,7 +297,7 @@ export function startRealtime(): void {
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(() => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') scheduleRefresh();
-  }, 25000);
+  }, 6000);
 }
 
 export function stopRealtime(): void {
