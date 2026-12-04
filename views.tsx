@@ -1447,6 +1447,16 @@ export function TechnicianPage({
 
 const FILTERS: (S.Status | 'all')[] = ['all', 'open', 'quoted', 'approved', 'in_progress', 'done', 'rated', 'cancelled'];
 
+function IconDots() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}
+
 /* Codes from the store and the backend RPC, turned into something a person can read.
    An unknown code is shown as it came, so a backend refusal is never hidden. */
 function adminErr(code: string): string {
@@ -1482,6 +1492,7 @@ export function AdminPage({
   const [delBusy, setDelBusy] = useState(false);
   const [delMsg, setDelMsg] = useState('');
   const [aDone, setADone] = useState<{ phone: string; pass: string } | null>(null);
+  const [actId, setActId] = useState('');
   if (sub[0] === 'r' && sub[1]) {
     const r = S.requestById(sub[1]);
     if (r) return <RequestView r={r} user={user} navigate={navigate} />;
@@ -1764,36 +1775,67 @@ export function AdminPage({
                 )}
               </span>
               <span className="acts">
-                {u.role === 'technician' && (
-                  <button className="linkbtn" onClick={() => navigate('/admin/user/' + u.id)}>
-                    {t('Documents', 'المستندات')}
-                  </button>
-                )}
-                {u.role === 'technician' && (
-                  <button className="linkbtn" onClick={() => S.setVerified(u.id, !u.verified)}>
-                    {u.verified ? t('Unverify', 'شيل التوثيق') : t('Approve', 'وافِق')}
-                  </button>
-                )}
-                {u.role !== 'admin' && (
-                  <button
-                    className={'linkbtn' + (u.active ? ' danger' : '')}
-                    onClick={() => S.setUserActive(u.id, !u.active)}
-                  >
-                    {u.active ? t('Suspend', 'إيقاف') : t('Restore', 'تفعيل')}
-                  </button>
-                )}
-                {u.role !== 'admin' && u.id !== user.id && (
-                  <button
-                    className="linkbtn danger"
-                    onClick={() => {
-                      setDelId(u.id);
-                      setDelMsg('');
-                    }}
-                  >
-                    {t('Delete', 'حذف')}
-                  </button>
-                )}
+                <button
+                  className={'morebtn' + (actId === u.id ? ' on' : '')}
+                  aria-label={t('Actions', 'إجراءات')}
+                  aria-expanded={actId === u.id}
+                  onClick={() => setActId(actId === u.id ? '' : u.id)}
+                >
+                  <IconDots />
+                </button>
               </span>
+              {actId === u.id && (
+                <div className="actsheet">
+                  {u.role === 'technician' && (
+                    <button
+                      className="btn ghost sm"
+                      onClick={() => {
+                        setActId('');
+                        navigate('/admin/user/' + u.id);
+                      }}
+                    >
+                      {t('Documents', 'المستندات')}
+                    </button>
+                  )}
+                  {u.role === 'technician' && (
+                    <button
+                      className="btn ghost sm"
+                      onClick={() => {
+                        setActId('');
+                        S.setVerified(u.id, !u.verified);
+                      }}
+                    >
+                      {u.verified ? t('Unverify', 'شيل التوثيق') : t('Approve', 'وافِق')}
+                    </button>
+                  )}
+                  {u.role !== 'admin' && (
+                    <button
+                      className="btn ghost sm"
+                      onClick={() => {
+                        setActId('');
+                        S.setUserActive(u.id, !u.active);
+                      }}
+                    >
+                      {u.active ? t('Suspend', 'إيقاف') : t('Restore', 'تفعيل')}
+                    </button>
+                  )}
+                  {u.role !== 'admin' && u.id !== user.id && (
+                    <button
+                      className="btn ghost sm dangerline"
+                      onClick={() => {
+                        setActId('');
+                        setDelId(u.id);
+                        setDelMsg('');
+                      }}
+                    >
+                      {t('Delete', 'حذف')}
+                    </button>
+                  )}
+                  <button className="btn ghost sm" onClick={() => setActId('')}>
+                    {t('Close', 'إغلاق')}
+                  </button>
+                </div>
+              )}
             </div>
             )
           )}
@@ -2671,4 +2713,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-                }
+                      }
