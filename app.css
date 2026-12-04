@@ -1555,3 +1555,52 @@ textarea.inp {
     text-overflow: clip;
   }
 }
+
+/* ---------- admin users: one actions control per row ---------- */
+
+.tbl .morebtn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--b);
+  background: #fff;
+  color: var(--t2);
+  border-radius: 12px;
+  flex: none;
+}
+.tbl .morebtn:hover,
+.tbl .morebtn.on {
+  border-color: var(--p);
+  color: var(--p);
+  background: var(--p-l);
+}
+.tbl .tr > .actsheet {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f0eef7;
+}
+.tbl .tr > .actsheet .btn {
+  width: 100%;
+  height: 44px;
+}
+
+@media (min-width: 761px) {
+  /* on a wide row the sheet and the confirm keep a readable width instead of stretching */
+  .tbl .tr > .actsheet {
+    width: 100%;
+    max-width: 420px;
+    margin-inline-start: auto;
+  }
+  .tbl .tr.delrow .confirmbox {
+    width: 100%;
+    max-width: 520px;
+    margin-inline-start: auto;
+  }
+}
