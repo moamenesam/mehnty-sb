@@ -871,6 +871,49 @@ textarea.inp {
   background: var(--er-l);
 }
 
+/* ---------- admin: add admin and per-row delete ---------- */
+
+.addrow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.addrow .btn {
+  width: auto;
+}
+.addbox {
+  border: 1px solid var(--b);
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.addtitle {
+  margin: 0 0 12px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--t);
+}
+.addbox .btnrow {
+  margin-top: 4px;
+}
+.tbl .tr.delrow {
+  display: block;
+  padding: 12px 14px;
+}
+.tbl .tr.delrow:hover {
+  background: #fff;
+}
+.tbl .tr.delrow .confirmbox {
+  margin-top: 0;
+}
+.tbl .tr.delrow .who-del {
+  margin: 0 0 6px;
+}
+.tbl .tr.delrow .who-del b {
+  color: var(--t);
+}
+
 /* ---------- auth ---------- */
 
 .auth {
@@ -1442,4 +1485,66 @@ textarea.inp {
   min-width: 0;
   flex: none;
   height: 48px;
+}
+
+/* ---------- responsive pass: phone tap targets and stacked rows ---------- */
+
+/* Every header control is a real 44px target, including at 320px. */
+.brand {
+  min-height: 44px;
+}
+.hdrbtn {
+  width: 44px;
+  height: 44px;
+}
+.hdravatar {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+.langswitch {
+  padding: 0;
+}
+.langswitch button {
+  min-height: 44px;
+  min-width: 34px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.langbtn {
+  height: 44px;
+}
+.btn.sm {
+  height: 44px;
+}
+
+@media (max-width: 760px) {
+  .tab {
+    min-height: 44px;
+  }
+  .chip {
+    height: 44px;
+  }
+  .chip.sm {
+    height: 36px;
+  }
+  /* row actions stay tappable once the table stacks */
+  .tbl .linkbtn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+  }
+  /* the name gets its own full-width line instead of an ellipsis */
+  .tbl .tr > .who {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tbl .who b {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
