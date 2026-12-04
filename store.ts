@@ -783,6 +783,45 @@ export async function setUserActive(id: string, active: boolean): Promise<{ ok: 
   return { ok: true };
 }
 
+/* ---------- admin: create and remove accounts ---------- */
+
+/* The backend creates the auth user and its admin profile in one security definer
+   RPC, so the client never holds a service key. */
+export async function adminAddAdmin(input: {
+  name: string;
+  phone: string;
+  password: string;
+}): Promise<{ ok: boolean; error?: string; phone?: string }> {
+  const me = currentUser();
+  if (!me || me.role !== 'admin') return { ok: false, error: 'auth' };
+  /* The number is sent as typed; the RPC strips spaces, dashes and brackets itself.
+     Every other check is the backend's, and its message is shown as it comes. */
+  const phone = input.phone.replace(/[\s\-()]/g, '');
+  if (!PHONE_RE.test(phone)) return { ok: false, error: 'phone' };
+  const rpc = await sb.rpc('admin_add_admin', {
+    p_name: input.name,
+    p_mobile: input.phone,
+    p_password: input.password,
+  });
+  if (rpc.error) return { ok: false, error: rpc.error.message || 'error' };
+  await after();
+  return { ok: true, phone };
+}
+
+/* Removes the auth user, its profile, its requests and its files on the server. */
+export async function adminDeleteUser(id: string): Promise<{ ok: boolean; error?: string }> {
+  const me = currentUser();
+  if (!me || me.role !== 'admin') return { ok: false, error: 'auth' };
+  if (id === me.id) return { ok: false, error: 'auth' };
+  const target = userById(id);
+  if (!target) return { ok: false, error: 'nouser' };
+  if (target.role === 'admin') return { ok: false, error: 'auth' };
+  const rpc = await sb.rpc('admin_delete_user', { p_target: id });
+  if (rpc.error) return { ok: false, error: rpc.error.message || 'error' };
+  await after();
+  return { ok: true };
+}
+
 export async function toggleFav(techId: string): Promise<{ ok: boolean; error?: string }> {
   const me = currentUser();
   if (!me || me.role !== 'customer') return { ok: false, error: 'auth' };
