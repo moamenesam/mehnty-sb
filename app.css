@@ -807,7 +807,7 @@ textarea.inp {
 
 .tbl .tr {
   display: grid;
-  grid-template-columns: 92px 1fr 1fr 130px 120px;
+  grid-template-columns: 92px minmax(0, 1.3fr) minmax(0, 1fr) 170px 52px;
   gap: 10px;
   align-items: center;
   padding: 12px 14px;
@@ -898,14 +898,32 @@ textarea.inp {
   margin-top: 4px;
 }
 .tbl .tr.delrow {
-  display: block;
-  padding: 12px 14px;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 18, 43, 0.5);
+  border: 0;
+  border-radius: 0;
+  overflow-y: auto;
 }
 .tbl .tr.delrow:hover {
-  background: #fff;
+  background: rgba(20, 18, 43, 0.5);
+}
+.tbl .tr.marked {
+  background: var(--p-l);
 }
 .tbl .tr.delrow .confirmbox {
-  margin-top: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 460px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(20, 18, 43, 0.35);
 }
 .tbl .tr.delrow .who-del {
   margin: 0 0 6px;
@@ -1598,9 +1616,33 @@ textarea.inp {
     max-width: 420px;
     margin-inline-start: auto;
   }
-  .tbl .tr.delrow .confirmbox {
-    width: 100%;
-    max-width: 520px;
-    margin-inline-start: auto;
+}
+
+/* ---------- every tap target is at least 44px, at every width ---------- */
+.chip:not(.sm),
+.tab,
+.iconbtn,
+.editbtn,
+.inp,
+.linkbtn {
+  min-height: 44px;
+}
+.linkbtn {
+  display: inline-flex;
+  align-items: center;
+}
+.tbl .who b {
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .tbl .who b {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
+}
+.filebtn {
+  min-height: 44px;
+}
+.filebtn input[type='file'] {
+  height: 44px;
 }
