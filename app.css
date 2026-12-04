@@ -1430,3 +1430,16 @@ textarea.inp {
   font-size: 15px;
   color: #b42318;
 }
+
+/* stacked, full-width buttons inside the delete confirmation */
+.confirmbox .btnrow {
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.confirmbox .btnrow .btn {
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  height: 48px;
+}
