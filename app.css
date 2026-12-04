@@ -1520,6 +1520,13 @@ textarea.inp {
   height: 44px;
 }
 
+/* Below 380px the wordmark would sit under the header buttons, so only the mark stays. */
+@media (max-width: 380px) {
+  .brandword {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .tab {
     min-height: 44px;
