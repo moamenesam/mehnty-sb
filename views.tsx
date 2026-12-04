@@ -2019,7 +2019,8 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
     const res = await S.deleteAccount();
     setDelBusy(false);
     if (!res.ok) {
-      setDelErr(t('The account was not deleted. Try again.', 'الحساب متمسحش. جرّب تاني.'));
+      const msg = res.error && res.error !== 'delete' && res.error !== 'write' ? res.error : '';
+      setDelErr(msg || t('The account was not deleted. Try again.', 'الحساب متمسحش. جرّب تاني.'));
       return;
     }
     navigate('/');
@@ -2086,7 +2087,7 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
         >
           {t('Log out', 'تسجيل خروج')}
         </button>
-        {!delAsk ? (
+        {user.role === 'admin' ? null : !delAsk ? (
           <button className="btn ghost block logoutbtn" style={{ marginTop: 10 }} onClick={() => setDelAsk(true)}>
             {t('Delete account', 'حذف حساب')}
           </button>
