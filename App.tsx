@@ -363,16 +363,8 @@ export default function App() {
     initLang();
   }, []);
 
-  if (!booted) {
-    return (
-      <div className="auth">
-        <div className="authcard">
-          <img className="markimg" src={BRAND_SRC} alt="Mehnty" />
-          <p className="sub">{t('Loading...', 'بتحميل...')}</p>
-        </div>
-      </div>
-    );
-  }
+  /* No splash: the first paint is already the screen the user needs. */
+  if (!booted) return null;
   if (!user) return <Auth />;
 
   const home = '/' + user.role;
