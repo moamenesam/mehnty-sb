@@ -1447,6 +1447,18 @@ export function TechnicianPage({
 
 const FILTERS: (S.Status | 'all')[] = ['all', 'open', 'quoted', 'approved', 'in_progress', 'done', 'rated', 'cancelled'];
 
+/* Codes from the store and the backend RPC, turned into something a person can read.
+   An unknown code is shown as it came, so a backend refusal is never hidden. */
+function adminErr(code: string): string {
+  if (code === 'exists') return t('This number already has an account.', 'الرقم ده عنده حساب بالفعل.');
+  if (code === 'phone') return t('Enter a valid Egyptian mobile number.', 'اكتب رقم موبايل مصري صحيح.');
+  if (code === 'password') return t('Password needs at least 6 characters.', 'كلمة السر لازم 6 حروف على الأقل.');
+  if (code === 'name') return t('Enter the name.', 'اكتب اسم الأدمن.');
+  if (code === 'nouser') return t('This account no longer exists.', 'الحساب ده مش موجود خلاص.');
+  if (code === 'auth') return t('Only an admin can do this.', 'الإجراء ده للأدمن بس.');
+  return code;
+}
+
 export function AdminPage({
   user,
   sub,
@@ -1460,6 +1472,16 @@ export function AdminPage({
   const lang = useLang();
   const [filter, setFilter] = useState<S.Status | 'all'>('all');
   const [msg, setMsg] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [aName, setAName] = useState('');
+  const [aPhone, setAPhone] = useState('');
+  const [aPass, setAPass] = useState('');
+  const [aBusy, setABusy] = useState(false);
+  const [aErr, setAErr] = useState('');
+  const [delId, setDelId] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState('');
+  const [aDone, setADone] = useState<{ phone: string; pass: string } | null>(null);
   if (sub[0] === 'r' && sub[1]) {
     const r = S.requestById(sub[1]);
     if (r) return <RequestView r={r} user={user} navigate={navigate} />;
@@ -1468,6 +1490,34 @@ export function AdminPage({
     return <AdminUserPage id={sub[1]} navigate={navigate} />;
   }
   const tab = sub[0] === 'users' ? 'users' : 'requests';
+
+  async function submitAdmin() {
+    setABusy(true);
+    setAErr('');
+    const res = await S.adminAddAdmin({ name: aName, phone: aPhone, password: aPass });
+    setABusy(false);
+    if (!res.ok) {
+      setAErr(adminErr(res.error || 'error'));
+      return;
+    }
+    setAddOpen(false);
+    setADone({ phone: res.phone || aPhone.replace(/[\s\-()]/g, ''), pass: aPass });
+    setAName('');
+    setAPhone('');
+    setAPass('');
+  }
+
+  async function removeUser(id: string) {
+    setDelBusy(true);
+    setDelMsg('');
+    const res = await S.adminDeleteUser(id);
+    setDelBusy(false);
+    if (!res.ok) {
+      setDelMsg(adminErr(res.error || 'error'));
+      return;
+    }
+    setDelId('');
+  }
 
   const reqs = filter === 'all' ? db.requests : db.requests.filter((r) => r.status === filter);
   const counts = {
@@ -1569,7 +1619,88 @@ export function AdminPage({
           )}
         </>
       ) : (
-        <div className="tbl">
+        <>
+          {aDone && (
+            <div className="alert ok addedbox">
+              <b>{t('The admin was added.', 'الأدمن اتضاف.')}</b>{' '}
+              {t('Signs in with', 'يدخل بـ')} <b dir="ltr">{aDone.phone}</b> / <b dir="ltr">{aDone.pass}</b>
+            </div>
+          )}
+          {!addOpen ? (
+            <div className="addrow">
+              <button
+                className="btn"
+                onClick={() => {
+                  setAddOpen(true);
+                  setAErr('');
+                  setADone(null);
+                }}
+              >
+                {t('Add admin', 'إضافة أدمن')}
+              </button>
+            </div>
+          ) : (
+            <div className="addbox">
+              <p className="addtitle">{t('New admin account', 'حساب أدمن جديد')}</p>
+              <div className="field">
+                <label className="lab" htmlFor="aname">
+                  {t('Full name', 'الاسم بالكامل')}
+                </label>
+                <input
+                  id="aname"
+                  className="inp"
+                  value={aName}
+                  onChange={(e) => setAName(e.target.value)}
+                  placeholder={t('Admin name', 'اسم الأدمن')}
+                />
+              </div>
+              <div className="field">
+                <label className="lab" htmlFor="aphone">
+                  {t('Mobile number', 'رقم الموبايل')}
+                </label>
+                <input
+                  id="aphone"
+                  className="inp"
+                  dir="ltr"
+                  inputMode="tel"
+                  value={aPhone}
+                  onChange={(e) => setAPhone(e.target.value)}
+                  placeholder="01X XXXX XXXX"
+                />
+              </div>
+              <div className="field">
+                <label className="lab" htmlFor="apass">
+                  {t('Password', 'كلمة السر')}
+                </label>
+                <input
+                  id="apass"
+                  className="inp"
+                  type="password"
+                  dir="ltr"
+                  value={aPass}
+                  onChange={(e) => setAPass(e.target.value)}
+                  placeholder={t('At least 6 characters', '6 حروف على الأقل')}
+                />
+              </div>
+              {aErr && <div className="alert err">{aErr}</div>}
+              <div className="btnrow">
+                <button className="btn" disabled={aBusy} onClick={submitAdmin}>
+                  {aBusy ? t('Adding...', 'بضيف...') : t('Add admin', 'إضافة أدمن')}
+                </button>
+                <button
+                  className="btn ghost"
+                  disabled={aBusy}
+                  onClick={() => {
+                    setAddOpen(false);
+                    setAErr('');
+                  }}
+                >
+                  {t('Cancel', 'إلغاء')}
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="tbl">
           <div className="tr head">
             <span>{t('Role', 'الدور')}</span>
             <span>{t('Name', 'الاسم')}</span>
@@ -1577,7 +1708,44 @@ export function AdminPage({
             <span>{t('State', 'الحالة')}</span>
             <span />
           </div>
-          {db.users.map((u) => (
+          {db.users.map((u) =>
+            delId === u.id ? (
+              <div className="tr delrow" key={u.id}>
+                <div className="confirmbox">
+                  <p className="confirmq">{t('Delete this account permanently?', 'حذف الحساب ده نهائي؟')}</p>
+                  <p className="muted who-del">
+                    <b>{u.name}</b> · {u.phone}
+                  </p>
+                  <p className="muted">
+                    {u.role === 'technician'
+                      ? t(
+                          'His requests and every request he is assigned to are deleted with their messages and photos, and this number cannot sign in again.',
+                          'طلباته وكل طلب متعيّن عليه بيتمسحوا برسائلهم وصورهم، والرقم ده مش هيعرف يدخل تاني.'
+                        )
+                      : t(
+                          'His requests, messages and photos stop being available, and this number cannot sign in again.',
+                          'طلباته ورسائله وصوره مش هتكون متاحة، والرقم ده مش هيعرف يدخل تاني.'
+                        )}
+                  </p>
+                  {delMsg && <div className="alert err">{delMsg}</div>}
+                  <div className="btnrow">
+                    <button className="btn danger" disabled={delBusy} onClick={() => removeUser(u.id)}>
+                      {delBusy ? t('Deleting...', 'بمسح...') : t('Yes, delete it', 'أيوة، احذف الحساب')}
+                    </button>
+                    <button
+                      className="btn ghost"
+                      disabled={delBusy}
+                      onClick={() => {
+                        setDelId('');
+                        setDelMsg('');
+                      }}
+                    >
+                      {t('Cancel', 'إلغاء')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="tr" key={u.id}>
               <span className="chip sm">{roleLabel(u.role)}</span>
               <span className="who">
@@ -1614,10 +1782,23 @@ export function AdminPage({
                     {u.active ? t('Suspend', 'إيقاف') : t('Restore', 'تفعيل')}
                   </button>
                 )}
+                {u.role !== 'admin' && u.id !== user.id && (
+                  <button
+                    className="linkbtn danger"
+                    onClick={() => {
+                      setDelId(u.id);
+                      setDelMsg('');
+                    }}
+                  >
+                    {t('Delete', 'حذف')}
+                  </button>
+                )}
               </span>
             </div>
-          ))}
-        </div>
+            )
+          )}
+          </div>
+        </>
       )}
 
       <p className="muted" style={{ marginTop: 18 }}>
@@ -2490,4 +2671,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-}
+                }
