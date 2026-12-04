@@ -514,7 +514,7 @@ export async function deleteAccount(): Promise<{ ok: boolean; error?: string }> 
   /* The backend's security definer RPC removes the auth user, its rows and its storage
      files. The session is dead afterwards, so the client signs out locally. */
   const rpc = await sb.rpc('delete_my_account');
-  if (rpc.error) return { ok: false, error: 'delete' };
+  if (rpc.error) return { ok: false, error: rpc.error.message || 'delete' };
   await signOut();
   return { ok: true };
 }
