@@ -1,4 +1,4 @@
-import { useState, useEffect, useSyncExternalStore, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, useSyncExternalStore, Fragment, FormEvent, ChangeEvent } from 'react';
 import * as S from './store';
 import * as P from './photos';
 import {
@@ -1720,8 +1720,19 @@ export function AdminPage({
             <span />
           </div>
           {db.users.map((u) =>
-            delId === u.id ? (
-              <div className="tr delrow" key={u.id}>
+            <Fragment key={u.id}>
+            {delId === u.id && (
+              <div
+                className="tr delrow"
+                role="dialog"
+                aria-modal="true"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !delBusy) {
+                    setDelId('');
+                    setDelMsg('');
+                  }
+                }}
+              >
                 <div className="confirmbox">
                   <p className="confirmq">{t('Delete this account permanently?', 'حذف الحساب ده نهائي؟')}</p>
                   <p className="muted who-del">
@@ -1756,8 +1767,8 @@ export function AdminPage({
                   </div>
                 </div>
               </div>
-            ) : (
-            <div className="tr" key={u.id}>
+            )}
+            <div className={'tr' + (delId === u.id ? ' marked' : '')}>
               <span className="chip sm">{roleLabel(u.role)}</span>
               <span className="who">
                 <span className="avatar">{u.name.slice(0, 1)}</span>
@@ -1837,7 +1848,7 @@ export function AdminPage({
                 </div>
               )}
             </div>
-            )
+            </Fragment>
           )}
           </div>
         </>
@@ -2713,4 +2724,4 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
       </p>
     </div>
   );
-  }
+              }
