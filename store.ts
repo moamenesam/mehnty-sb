@@ -511,10 +511,10 @@ export async function signIn(phoneRaw: string, password: string): Promise<{ ok: 
 export async function deleteAccount(): Promise<{ ok: boolean; error?: string }> {
   const me = currentUser();
   if (!me) return { ok: false, error: 'nouser' };
-  /* Client cannot delete the auth user (no service role), so the profile is marked
-     inactive: sign-in is refused and the admin sees the account as suspended. */
-  const { error } = await sb.from('profiles').update({ active: false }).eq('id', me.id);
-  if (error) return { ok: false, error: 'write' };
+  /* The backend's security definer RPC removes the auth user, its rows and its storage
+     files. The session is dead afterwards, so the client signs out locally. */
+  const rpc = await sb.rpc('delete_my_account');
+  if (rpc.error) return { ok: false, error: 'delete' };
   await signOut();
   return { ok: true };
 }
