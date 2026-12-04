@@ -2094,10 +2094,15 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
           <div className="confirmbox">
             <p className="confirmq">{t('Delete the account permanently?', 'حذف الحساب نهائي؟')}</p>
             <p className="muted">
-              {t(
-                'Your requests, messages and photos stop being available, and this number cannot sign in again.',
-                'طلباتك ورسائلك وصورك مش هتكون متاحة، والرقم ده مش هيعرف يدخل تاني.'
-              )}
+              {user.role === 'technician'
+                ? t(
+                    'Deleting your account also deletes every request you are assigned to, with its messages and photos. This number cannot sign in again.',
+                    'حذف حسابك بيمسح كمان كل طلب انت متعيّن عليه، برسائله وصوره. والرقم ده مش هيعرف يدخل تاني.'
+                  )
+                : t(
+                    'Your requests, messages and photos stop being available, and this number cannot sign in again.',
+                    'طلباتك ورسائلك وصورك مش هتكون متاحة، والرقم ده مش هيعرف يدخل تاني.'
+                  )}
             </p>
             {delErr && <div className="alert err">{delErr}</div>}
             <div className="btnrow">
