@@ -2547,7 +2547,7 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
         </h2>
         <button className="rowbtn" onClick={() => navigate('/support')}>
           <b>{t('Complaints and help', 'الشكاوي والمساعدة')}</b>
-          <span>{t('Complaints line and email', 'خط الشكاوي والإيميل')}</span>
+          <span>{t('Email and complaints form', 'الإيميل ونموذج الشكوى')}</span>
         </button>
       </div>
 
