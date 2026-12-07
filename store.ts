@@ -572,6 +572,42 @@ export async function createRequest(input: {
   return { ok: true, id };
 }
 
+/* The customer can change what they asked for while the request is still open,
+   i.e. before any technician has quoted on it. */
+export async function editRequest(
+  id: string,
+  input: { category: string; description: string; address: string; urgency: string }
+): Promise<{ ok: boolean; error?: string }> {
+  const me = currentUser();
+  const r = requestById(id);
+  if (!me || !r) return { ok: false, error: 'auth' };
+  if (me.role !== 'customer' || r.customerId !== me.id) return { ok: false, error: 'auth' };
+  if (r.status !== 'open') return { ok: false, error: 'state' };
+  if (!input.category) return { ok: false, error: 'category' };
+  if (input.description.trim().length < 5) return { ok: false, error: 'description' };
+  if (input.address.trim().length < 3) return { ok: false, error: 'address' };
+  const { error } = await sb
+    .from('service_requests')
+    .update({
+      category: input.category,
+      description: input.description.trim(),
+      address: input.address.trim(),
+      urgency: input.urgency,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id);
+  if (error) return { ok: false, error: 'error' };
+  await sb.from('request_events').insert({
+    request_id: id,
+    status: 'open',
+    actor_id: me.id,
+    kind: 'note',
+    text: 'edited',
+  });
+  await after();
+  return { ok: true };
+}
+
 export async function quoteRequest(id: string, price: number, note?: string): Promise<{ ok: boolean; error?: string }> {
   const me = currentUser();
   if (!me || me.role !== 'technician') return { ok: false, error: 'auth' };
@@ -629,7 +665,14 @@ export async function cancelRequest(id: string, reason?: string): Promise<{ ok: 
   const me = currentUser();
   const r = requestById(id);
   if (!me || !r) return { ok: false, error: 'auth' };
-  if (me.role !== 'admin' && r.customerId !== me.id) return { ok: false, error: 'auth' };
+  const isOwner = r.customerId === me.id;
+  /* A technician can drop a job they already priced and the customer accepted,
+     up to the point the work is marked done. */
+  const isAssignedTech =
+    me.role === 'technician' &&
+    r.technicianId === me.id &&
+    (r.status === 'approved' || r.status === 'in_progress');
+  if (me.role !== 'admin' && !isOwner && !isAssignedTech) return { ok: false, error: 'auth' };
   const res = await setStatus(id, 'cancelled');
   if (!res.ok) return res;
   const why = (reason || '').trim().slice(0, 300);
@@ -639,7 +682,7 @@ export async function cancelRequest(id: string, reason?: string): Promise<{ ok: 
       status: 'cancelled',
       actor_id: me.id,
       kind: 'note',
-      text: 'cancelled: ' + why,
+      text: (isAssignedTech ? 'tech_cancelled: ' : 'cancelled: ') + why,
     });
     await after();
   }

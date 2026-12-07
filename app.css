@@ -1646,3 +1646,20 @@ textarea.inp {
 .filebtn input[type='file'] {
   height: 44px;
 }
+
+/* complaints page: the phone number and inbox, set large enough to read out loud */
+.supportnum {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1.25;
+  margin: 4px 0 14px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .supportnum {
+    font-size: 21px;
+  }
+}

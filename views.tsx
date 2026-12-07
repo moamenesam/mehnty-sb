@@ -12,6 +12,7 @@ import {
   CATEGORIES,
   URGENCIES,
 } from './i18n';
+import { SUPPORT_PHONE, SUPPORT_EMAIL } from './support';
 
 function IconPencilSmall() {
   return (
@@ -55,6 +56,17 @@ export function Empty({ title, text }: { title: string; text: string }) {
   );
 }
 
+/* Complaints entry point shown at the bottom of the home screens. */
+function SupportLink({ navigate }: { navigate: (p: string) => void }) {
+  return (
+    <div className="btnrow" style={{ marginTop: 12 }}>
+      <button className="btn ghost sm" onClick={() => navigate('/support')}>
+        {t('Complaints and help', 'الشكاوي والمساعدة')}
+      </button>
+    </div>
+  );
+}
+
 const NOTE_LABEL: Record<string, { en: string; ar: string }> = {
   before_photo: { en: 'Before photo added', ar: 'صورة قبل الشغل' },
   after_photo: { en: 'After photo added', ar: 'صورة بعد الشغل' },
@@ -63,6 +75,8 @@ const NOTE_LABEL: Record<string, { en: string; ar: string }> = {
   quote_declined: { en: 'Customer declined the price - request is open again', ar: 'العميل رفض السعر - الطلب رجع مفتوح' },
   chat_started: { en: 'Conversation started', ar: 'بدأت المحادثة' },
   cancelled: { en: 'Request cancelled', ar: 'الطلب اتلغى' },
+  tech_cancelled: { en: 'Technician cancelled the job', ar: 'الفني ألغى الشغل' },
+  edited: { en: 'Request edited by the customer', ar: 'العميل عدّل الطلب' },
   rated_technician: { en: 'Customer rated the technician', ar: 'العميل قيّم الفني' },
   rated_customer: { en: 'Technician rated the customer', ar: 'الفني قيّم العميل' },
   payment_collected: { en: 'Payment collected', ar: 'الدفع اتحصّل' },
@@ -106,12 +120,12 @@ export function Timeline({ events }: { events: S.ReqEvent[] }) {
     <ul className="timeline">
       {events.map((e, i) => {
         const raw = e.kind === 'note' && e.text ? e.text : '';
-        const cancel = raw.match(/^cancelled:\s*(.+)$/);
+        const cancel = raw.match(/^(tech_)?cancelled:\s*(.+)$/);
         const note = raw && !cancel ? NOTE_LABEL[raw] : null;
         let label = statusLabel(e.status);
         if (cancel) {
-          label =
-            (getLang() === 'ar' ? NOTE_LABEL.cancelled.ar : NOTE_LABEL.cancelled.en) + ': ' + cancel[1];
+          const c = cancel[1] ? NOTE_LABEL.tech_cancelled : NOTE_LABEL.cancelled;
+          label = (getLang() === 'ar' ? c.ar : c.en) + ': ' + cancel[2];
         } else if (note) {
           label = getLang() === 'ar' ? note.ar : note.en;
         } else if (raw) {
@@ -258,6 +272,7 @@ export function CustomerPage({
         {t('Signed in as ', 'مسجل كـ ')}
         {user.name} · {S.fmtDate(user.createdAt, lang)}
       </p>
+      <SupportLink navigate={navigate} />
     </div>
   );
 }
@@ -612,6 +627,12 @@ export function RequestView({
   const [chatText, setChatText] = useState('');
   const [cancelAsk, setCancelAsk] = useState(false);
   const [cancelWhy, setCancelWhy] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [okMsg, setOkMsg] = useState('');
+  const [eCat, setECat] = useState(r.category);
+  const [eDesc, setEDesc] = useState(r.description);
+  const [eAddr, setEAddr] = useState(r.address);
+  const [eUrg, setEUrg] = useState(r.urgency);
   const beforeKey = (r.beforePhotos || []).join(',');
   const afterKey = (r.afterPhotos || []).join(',');
   const photoKey = (r.photos || []).join(',');
@@ -647,6 +668,7 @@ export function RequestView({
   const isTech = user.role === 'technician';
   const isAdmin = user.role === 'admin';
   const isOwner = user.role === 'customer' && r.customerId === user.id;
+  const canEdit = isOwner && r.status === 'open';
   const mineTech = isTech && r.technicianId === user.id;
   const canChat = !!r.technicianId && (isOwner || mineTech || isAdmin);
 
@@ -654,6 +676,42 @@ export function RequestView({
     const res = await fn();
     if (!res.ok) setMsg(t('That action is not allowed now.', 'الإجراء ده مش متاح دلوقتي.'));
     else if (back) navigate(back);
+  }
+
+  function openEdit() {
+    setMsg('');
+    setOkMsg('');
+    setECat(r.category);
+    setEDesc(r.description);
+    setEAddr(r.address);
+    setEUrg(r.urgency);
+    setEditOpen(true);
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault();
+    setMsg('');
+    setOkMsg('');
+    const res = await S.editRequest(r.id, {
+      category: eCat,
+      description: eDesc,
+      address: eAddr,
+      urgency: eUrg,
+    });
+    if (!res.ok) {
+      setMsg(
+        res.error === 'category'
+          ? t('Pick a category.', 'اختار نوع الخدمة.')
+          : res.error === 'description'
+          ? t('Describe the problem in a few words.', 'اوصف المشكلة بكلمتين.')
+          : res.error === 'address'
+          ? t('Add the address.', 'اكتب العنوان.')
+          : t('That action is not allowed now.', 'الإجراء ده مش متاح دلوقتي.')
+      );
+      return;
+    }
+    setEditOpen(false);
+    setOkMsg(t('Request updated.', 'الطلب اتعدّل.'));
   }
 
   async function sendQuote() {
@@ -806,8 +864,90 @@ export function RequestView({
       </div>
 
       {msg && <div className="alert err">{msg}</div>}
+      {okMsg && <div className="alert ok">{okMsg}</div>}
 
       <div className="card pad">
+        {canEdit && !editOpen && (
+          <div className="sechead">
+            <span className="lab">{t('Request details', 'تفاصيل الطلب')}</span>
+            <button className="btn ghost sm" onClick={openEdit}>
+              {t('Edit request', 'عدّل الطلب')}
+            </button>
+          </div>
+        )}
+        {editOpen ? (
+          <form onSubmit={saveEdit} noValidate>
+            <div className="field">
+              <label className="lab">{t('Service', 'الخدمة')}</label>
+              <div className="chips">
+                {CATEGORIES.map((c) => (
+                  <button
+                    type="button"
+                    key={c.key}
+                    className={'chip' + (eCat === c.key ? ' on' : '')}
+                    onClick={() => setECat(c.key)}
+                  >
+                    {lang2(c)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
+              <label className="lab" htmlFor="edit-desc">
+                {t('What is the problem?', 'المشكلة إيه؟')}
+              </label>
+              <textarea
+                id="edit-desc"
+                className="inp"
+                value={eDesc}
+                onChange={(e) => setEDesc(e.target.value)}
+                dir="auto"
+              />
+            </div>
+            <div className="field">
+              <label className="lab" htmlFor="edit-addr">
+                {t('Address', 'العنوان')}
+              </label>
+              <input
+                id="edit-addr"
+                className="inp"
+                value={eAddr}
+                onChange={(e) => setEAddr(e.target.value)}
+                dir="auto"
+              />
+            </div>
+            <div className="field">
+              <label className="lab">{t('When?', 'امتى؟')}</label>
+              <div className="chips">
+                {URGENCIES.map((u) => (
+                  <button
+                    type="button"
+                    key={u.key}
+                    className={'chip' + (eUrg === u.key ? ' on' : '')}
+                    onClick={() => setEUrg(u.key)}
+                  >
+                    {lang2(u)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="btnrow" style={{ marginTop: 16 }}>
+              <button className="btn" type="submit">
+                {t('Save changes', 'حفظ التعديلات')}
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setEditOpen(false);
+                  setMsg('');
+                }}
+              >
+                {t('Cancel', 'إلغاء')}
+              </button>
+            </div>
+          </form>
+        ) : (
         <dl className="kv">
           <div>
             <dt>{t('Problem', 'المشكلة')}</dt>
@@ -848,6 +988,7 @@ export function RequestView({
             </dd>
           </div>
         </dl>
+        )}
       </div>
 
       {r.price !== undefined && (
@@ -1087,15 +1228,28 @@ export function RequestView({
             {t('Cancel request', 'إلغاء الطلب')}
           </button>
         )}
+        {mineTech && (r.status === 'approved' || r.status === 'in_progress') && (
+          <button className="btn ghost" onClick={() => setCancelAsk(true)}>
+            {t('Cancel this job', 'إلغاء الشغل')}
+          </button>
+        )}
       </div>
 
       {cancelAsk && (
         <div className="card pad" style={{ marginTop: 14 }}>
           <h2 className="h2" style={{ marginTop: 0 }}>
-            {t('Cancel this request?', 'تلغي الطلب ده؟')}
+            {mineTech ? t('Cancel this job?', 'تلغي الشغل ده؟') : t('Cancel this request?', 'تلغي الطلب ده؟')}
           </h2>
           <p className="muted">
-            {t('Tell us why, so the technician knows. The request closes and cannot be reopened.', 'قولنا السبب عشان الفني يعرف. الطلب هيتقفل ومش هيرجع تاني.')}
+            {mineTech
+              ? t(
+                  'Tell the customer why you cannot do this job. The request closes and the customer sees your reason.',
+                  'قول للعميل ليه مش هتقدر تعمل الشغل. الطلب هيتقفل والعميل هيشوف سببك.'
+                )
+              : t(
+                  'Tell us why, so the technician knows. The request closes and cannot be reopened.',
+                  'قولنا السبب عشان الفني يعرف. الطلب هيتقفل ومش هيرجع تاني.'
+                )}
           </p>
           <div className="field">
             <label className="lab" htmlFor="cancel-why">
@@ -1107,14 +1261,18 @@ export function RequestView({
               value={cancelWhy}
               onChange={(e) => setCancelWhy(e.target.value)}
               dir="auto"
-              placeholder={t('No longer needed, found someone else...', 'مش محتاجه خلاص، لقيت حد تاني...')}
+              placeholder={
+                mineTech
+                  ? t('Parts not available, cannot reach the customer...', 'القطع مش متاحة، مش قادر أوصل للعميل...')
+                  : t('No longer needed, found someone else...', 'مش محتاجه خلاص، لقيت حد تاني...')
+              }
             />
           </div>
           <div className="btnrow" style={{ marginTop: 12 }}>
             <button
               className="btn danger"
               onClick={() =>
-                act(async () => S.cancelRequest(r.id, cancelWhy), isAdmin ? '/admin' : '/customer')
+                act(async () => S.cancelRequest(r.id, cancelWhy), isAdmin ? '/admin' : isTech ? '/technician' : '/customer')
               }
             >
               {t('Yes, cancel it', 'أيوة الغي الطلب')}
@@ -1439,6 +1597,7 @@ export function TechnicianPage({
         {t('Signed in as ', 'مسجل كـ ')}
         {user.name} · {S.fmtDate(user.createdAt, lang)}
       </p>
+      <SupportLink navigate={navigate} />
     </div>
   );
 }
@@ -1858,6 +2017,7 @@ export function AdminPage({
         {t('Signed in as ', 'مسجل كـ ')}
         {user.name} · {S.fmtDate(user.createdAt, lang)}
       </p>
+      <SupportLink navigate={navigate} />
     </div>
   );
 }
@@ -2311,6 +2471,16 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
         </button>
       </div>
 
+      <div className="card pad" style={{ marginTop: 14 }}>
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Help', 'المساعدة')}
+        </h2>
+        <button className="rowbtn" onClick={() => navigate('/support')}>
+          <b>{t('Complaints and help', 'الشكاوي والمساعدة')}</b>
+          <span>{t('Complaints line and email', 'خط الشكاوي والإيميل')}</span>
+        </button>
+      </div>
+
       <div style={{ marginTop: 26 }}>
         <button
           className="btn ghost block logoutbtn"
@@ -2350,6 +2520,135 @@ export function SettingsPage({ user, navigate }: { user: S.User; navigate: (p: s
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+export function SupportPage({ user, navigate }: { user: S.User; navigate: (p: string) => void }) {
+  useDB();
+  useLang();
+  const [name, setName] = useState(user.name);
+  const [code, setCode] = useState('');
+  const [text, setText] = useState('');
+
+  const mailto = (subject: string, body: string) =>
+    'mailto:' +
+    SUPPORT_EMAIL +
+    '?subject=' +
+    encodeURIComponent(subject) +
+    '&body=' +
+    encodeURIComponent(body);
+
+  const complaintMail = () => {
+    const subject = (code.trim() ? '[' + code.trim() + '] ' : '') + t('Complaint', 'شكوى') + ' - ' + name.trim();
+    const body =
+      t('Name: ', 'الاسم: ') +
+      name.trim() +
+      '\n' +
+      (code.trim() ? t('Request number: ', 'رقم الطلب: ') + code.trim() + '\n' : '') +
+      '\n' +
+      text.trim();
+    return mailto(subject, body);
+  };
+
+  return (
+    <div className="wrap">
+      <button className="iconbtn" onClick={() => navigate('/' + user.role)}>
+        {t('Back', 'رجوع')}
+      </button>
+
+      <div className="pagehead" style={{ marginTop: 14 }}>
+        <div className="grow">
+          <h1 className="h1">{t('Complaints and help', 'الشكاوي والمساعدة')}</h1>
+          <p className="muted">
+            {t(
+              'Call or email the complaints team about any request or account.',
+              'اتصل أو ابعت إيميل لفريق الشكاوي بخصوص أي طلب أو حساب.'
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className="card pad">
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Complaints line', 'خط الشكاوي')}
+        </h2>
+        <p className="muted">{t('Open every day, 9 AM to 9 PM.', 'مفتوح كل يوم من ٩ الصبح لـ ٩ بالليل.')}</p>
+        <p className="supportnum">{SUPPORT_PHONE}</p>
+        <div className="btnrow">
+          <a className="btn" href={'tel:' + SUPPORT_PHONE}>
+            {t('Call the complaints line', 'اتصل بخط الشكاوي')}
+          </a>
+        </div>
+      </div>
+
+      <div className="card pad" style={{ marginTop: 14 }}>
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Complaints email', 'إيميل الشكاوي')}
+        </h2>
+        <p className="muted">
+          {t('Write to us and attach photos if you have any.', 'اكتبلنا وحط صور لو عندك.')}
+        </p>
+        <p className="supportnum" dir="ltr">
+          {SUPPORT_EMAIL}
+        </p>
+        <div className="btnrow">
+          <a className="btn ghost" href={mailto(t('Complaint', 'شكوى'), '')}>
+            {t('Send an email', 'ابعت إيميل')}
+          </a>
+        </div>
+      </div>
+
+      <div className="card pad" style={{ marginTop: 14 }}>
+        <h2 className="h2" style={{ marginTop: 0 }}>
+          {t('Write your complaint here', 'اكتب شكوتك هنا')}
+        </h2>
+        <p className="muted">
+          {t(
+            'Fill this in and we open it in your email app, ready to send to the complaints inbox.',
+            'املا البيانات وهنفتحها في تطبيق الإيميل عندك جاهزة تتبعت للشكاوي.'
+          )}
+        </p>
+        <div className="field">
+          <label className="lab" htmlFor="sup-name">
+            {t('Your name', 'اسمك')}
+          </label>
+          <input id="sup-name" className="inp" value={name} onChange={(e) => setName(e.target.value)} dir="auto" />
+        </div>
+        <div className="field">
+          <label className="lab" htmlFor="sup-code">
+            {t('Request number (optional)', 'رقم الطلب (اختياري)')}
+          </label>
+          <input id="sup-code" className="inp" value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" />
+        </div>
+        <div className="field">
+          <label className="lab" htmlFor="sup-text">
+            {t('What happened?', 'إيه اللي حصل؟')}
+          </label>
+          <textarea
+            id="sup-text"
+            className="inp"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            dir="auto"
+            rows={5}
+          />
+        </div>
+        <div className="btnrow" style={{ marginTop: 14 }}>
+          {text.trim() ? (
+            <a className="btn" href={complaintMail()}>
+              {t('Open my email app', 'افتح تطبيق الإيميل')}
+            </a>
+          ) : (
+            <button className="btn" type="button" disabled>
+              {t('Open my email app', 'افتح تطبيق الإيميل')}
+            </button>
+          )}
+        </div>
+        <p className="muted" style={{ marginTop: 10 }}>
+          {t('Nothing is sent from this page by itself.', 'مفيش حاجة بتتبعت من الصفحة دي لوحدها.')}
+        </p>
       </div>
     </div>
   );
@@ -2489,6 +2788,10 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
         <button className="rowbtn" onClick={() => navigate('/settings')}>
           <b>{t('Settings', 'الإعدادات')}</b>
           <span>{t('Privacy and log out', 'الخصوصية وتسجيل الخروج')}</span>
+        </button>
+        <button className="rowbtn" onClick={() => navigate('/support')}>
+          <b>{t('Complaints and help', 'الشكاوي والمساعدة')}</b>
+          <span>{t('Call or email the complaints team', 'اتصل أو ابعت إيميل لفريق الشكاوي')}</span>
         </button>
       </div>
       <div id="edit-account" />
