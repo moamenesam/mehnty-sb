@@ -1647,7 +1647,7 @@ textarea.inp {
   height: 44px;
 }
 
-/* complaints page: the phone number and inbox, set large enough to read out loud */
+/* complaints page: the inbox, set large enough to read out loud */
 .supportnum {
   font-size: 26px;
   font-weight: 800;

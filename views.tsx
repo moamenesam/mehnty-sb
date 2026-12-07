@@ -12,7 +12,7 @@ import {
   CATEGORIES,
   URGENCIES,
 } from './i18n';
-import { SUPPORT_PHONE, SUPPORT_EMAIL } from './support';
+import { SUPPORT_EMAIL } from './support';
 import { downloadRequestPdf } from './pdf';
 
 function IconPencilSmall() {
@@ -2633,23 +2633,10 @@ export function SupportPage({ user, navigate }: { user: S.User; navigate: (p: st
           <h1 className="h1">{t('Complaints and help', 'الشكاوي والمساعدة')}</h1>
           <p className="muted">
             {t(
-              'Call or email the complaints team about any request or account.',
-              'اتصل أو ابعت إيميل لفريق الشكاوي بخصوص أي طلب أو حساب.'
+              'Email the complaints team about any request or account.',
+              'ابعت إيميل لفريق الشكاوي بخصوص أي طلب أو حساب.'
             )}
           </p>
-        </div>
-      </div>
-
-      <div className="card pad">
-        <h2 className="h2" style={{ marginTop: 0 }}>
-          {t('Complaints line', 'خط الشكاوي')}
-        </h2>
-        <p className="muted">{t('Open every day, 9 AM to 9 PM.', 'مفتوح كل يوم من ٩ الصبح لـ ٩ بالليل.')}</p>
-        <p className="supportnum">{SUPPORT_PHONE}</p>
-        <div className="btnrow">
-          <a className="btn" href={'tel:' + SUPPORT_PHONE}>
-            {t('Call the complaints line', 'اتصل بخط الشكاوي')}
-          </a>
         </div>
       </div>
 
@@ -2861,7 +2848,7 @@ export function AccountPage({ user, navigate }: { user: S.User; navigate: (p: st
         </button>
         <button className="rowbtn" onClick={() => navigate('/support')}>
           <b>{t('Complaints and help', 'الشكاوي والمساعدة')}</b>
-          <span>{t('Call or email the complaints team', 'اتصل أو ابعت إيميل لفريق الشكاوي')}</span>
+          <span>{t('Email the complaints team', 'ابعت إيميل لفريق الشكاوي')}</span>
         </button>
       </div>
       <div id="edit-account" />
