@@ -96,8 +96,10 @@ function field(doc: Doc, label: string, value: string): void {
   doc.sheet.y += 16;
 }
 
-function heading(doc: Doc, text: string): void {
-  need(doc, 90);
+function heading(doc: Doc, text: string, keepWith = 0): void {
+  /* keepWith: height of the block that follows, so a heading never sits alone at
+     the bottom of a page while its photos move to the next one. */
+  need(doc, 90 + keepWith);
   doc.sheet.y += 18;
   drawLine(doc.sheet.ctx, text, M, doc.sheet.y, 30, 700, '#111827');
   doc.sheet.y += 26;
@@ -230,7 +232,7 @@ export async function downloadRequestPdf(r: S.Req): Promise<void> {
       if (img) images.push(img);
     }
     if (!images.length) continue;
-    heading(doc, group.title);
+    heading(doc, group.title, 450);
     photoGrid(doc, images, group.caption);
   }
 
