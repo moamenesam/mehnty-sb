@@ -86,14 +86,14 @@ function field(doc: Doc, label: string, value: string): void {
   const ctx = doc.sheet.ctx;
   setFont(ctx, 24, 600);
   const lines = wrapText(ctx, value || '-', W - M * 2);
-  need(doc, 40 + lines.length * 38);
+  need(doc, 36 + lines.length * 34);
   drawLine(ctx, label, M, doc.sheet.y, 24, 600, '#6b7280');
-  doc.sheet.y += 40;
+  doc.sheet.y += 36;
   for (const line of lines) {
     drawLine(ctx, line, M, doc.sheet.y, 30, 400, '#111827');
-    doc.sheet.y += 38;
+    doc.sheet.y += 34;
   }
-  doc.sheet.y += 16;
+  doc.sheet.y += 14;
 }
 
 function heading(doc: Doc, text: string, keepWith = 0): void {
