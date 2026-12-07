@@ -1663,3 +1663,29 @@ textarea.inp {
     font-size: 21px;
   }
 }
+
+/* Verified technician mark: Material Symbols "verified", filled, light blue. */
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  -webkit-font-smoothing: antialiased;
+}
+.vbadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -3px;
+  margin-inline-start: 6px;
+  color: #4fa8f7;
+  flex: 0 0 auto;
+}

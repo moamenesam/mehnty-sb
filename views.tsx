@@ -13,6 +13,7 @@ import {
   URGENCIES,
 } from './i18n';
 import { SUPPORT_PHONE, SUPPORT_EMAIL } from './support';
+import { downloadRequestPdf } from './pdf';
 
 function IconPencilSmall() {
   return (
@@ -44,6 +45,23 @@ export function useLang() {
 
 export function StatusPill({ s }: { s: S.Status }) {
   return <span className={'pill ' + s}>{statusLabel(s)}</span>;
+}
+
+/* Verified technician mark: Material Symbols "verified" from Google's icon library,
+   filled and tinted light blue. */
+export function VerifiedBadge() {
+  return (
+    <span
+      className="vbadge"
+      role="img"
+      title={t('Verified by Mehnty', 'موثّق من مهنتي')}
+      aria-label={t('Verified by Mehnty', 'موثّق من مهنتي')}
+    >
+      <span className="material-symbols-rounded" aria-hidden="true">
+        verified
+      </span>
+    </span>
+  );
 }
 
 export function Empty({ title, text }: { title: string; text: string }) {
@@ -227,6 +245,7 @@ export function CustomerPage({
               <button key={tc.id} className="req" onClick={() => navigate('/tech/' + tc.id)}>
                 <div className="top">
                   <span className="cat">{tc.name}</span>
+                  {tc.verified && <VerifiedBadge />}
                   <RatingLine userId={tc.id} />
                 </div>
                 <div className="meta">
@@ -978,6 +997,7 @@ export function RequestView({
             <dt>{t('Technician', 'الفني')}</dt>
             <dd>
               {tech ? tech.name : t('Not assigned yet', 'لسه متعينش')}
+              {tech && tech.verified && <VerifiedBadge />}
               {tech ? ' · ' + tech.phone : ''}
               {tech && (
                 <>
@@ -1231,6 +1251,11 @@ export function RequestView({
         {mineTech && (r.status === 'approved' || r.status === 'in_progress') && (
           <button className="btn ghost" onClick={() => setCancelAsk(true)}>
             {t('Cancel this job', 'إلغاء الشغل')}
+          </button>
+        )}
+        {isAdmin && (
+          <button className="btn ghost" onClick={() => downloadRequestPdf(r)}>
+            {t('Download PDF', 'تحميل PDF')}
           </button>
         )}
       </div>
@@ -1640,6 +1665,7 @@ export function AdminPage({
   const db = useDB();
   const lang = useLang();
   const [filter, setFilter] = useState<S.Status | 'all'>('all');
+  const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [aName, setAName] = useState('');
@@ -1689,7 +1715,18 @@ export function AdminPage({
     setDelId('');
   }
 
-  const reqs = filter === 'all' ? db.requests : db.requests.filter((r) => r.status === filter);
+  const term = q.trim().toLowerCase();
+  const byStatus = filter === 'all' ? db.requests : db.requests.filter((r) => r.status === filter);
+  const reqs = term
+    ? byStatus.filter((r) => {
+        const c = S.userById(r.customerId);
+        const tech = S.userById(r.technicianId);
+        return [r.code, r.description, r.address, catLabel(r.category), statusLabel(r.status), c ? c.name : '', c ? c.phone : '', tech ? tech.name : '', tech ? tech.phone : '']
+          .join(' ')
+          .toLowerCase()
+          .indexOf(term) >= 0;
+      })
+    : byStatus;
   const counts = {
     users: db.users.length,
     open: db.requests.filter((r) => r.status === 'open').length,
@@ -1729,6 +1766,24 @@ export function AdminPage({
 
       {tab === 'requests' ? (
         <>
+          <div className="field" style={{ marginBottom: 10 }}>
+            <label className="lab" htmlFor="req-search">
+              {t('Search requests', 'ابحث في الطلبات')}
+            </label>
+            <input
+              id="req-search"
+              className="inp"
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              dir="auto"
+              placeholder={t(
+                'Request code, customer, technician, problem or address',
+                'كود الطلب، العميل، الفني، المشكلة أو العنوان'
+              )}
+            />
+          </div>
+
           <div className="chips" style={{ marginBottom: 12 }}>
             {FILTERS.map((f) => (
               <button key={f} className={'chip' + (filter === f ? ' on' : '')} onClick={() => setFilter(f)}>
@@ -1738,7 +1793,14 @@ export function AdminPage({
           </div>
 
           {reqs.length === 0 ? (
-            <Empty title={t('No requests here', 'مفيش طلبات هنا')} text={t('Nothing matches this filter yet.', 'مفيش حاجة مطابقة للفلتر ده.')} />
+            term ? (
+              <Empty
+                title={t('Nothing matches this search', 'مفيش نتايج للبحث ده')}
+                text={t('Try another code, name, phone or word from the problem.', 'جرب كود تاني، اسم، رقم، أو كلمة من المشكلة.')}
+              />
+            ) : (
+              <Empty title={t('No requests here', 'مفيش طلبات هنا')} text={t('Nothing matches this filter yet.', 'مفيش حاجة مطابقة للفلتر ده.')} />
+            )
           ) : (
             <div className="tbl">
               <div className="tr head">
@@ -1769,6 +1831,9 @@ export function AdminPage({
                     <span className="acts">
                       <button className="linkbtn" onClick={() => navigate('/admin/r/' + r.id)}>
                         {t('Open', 'فتح')}
+                      </button>
+                      <button className="linkbtn" onClick={() => downloadRequestPdf(r)}>
+                        {t('PDF', 'PDF')}
                       </button>
                       {(r.status === 'open' || r.status === 'quoted' || r.status === 'approved' || r.status === 'in_progress') && (
                         <button
@@ -1932,6 +1997,7 @@ export function AdminPage({
               <span className="who">
                 <span className="avatar">{u.name.slice(0, 1)}</span>
                 <b>{u.name}</b>
+                {u.role === 'technician' && u.verified && <VerifiedBadge />}
               </span>
               <span className="col2">{u.phone}</span>
               <span>
@@ -2065,7 +2131,10 @@ export function TechProfilePage({
       </button>
       <div className="pagehead" style={{ marginTop: 14 }}>
         <div className="grow">
-          <h1 className="h1">{tech.name}</h1>
+          <h1 className="h1">
+            {tech.name}
+            {tech.verified && <VerifiedBadge />}
+          </h1>
           <p className="muted">{tech.area || t('Area not set', 'المنطقة مش محددة')}</p>
         </div>
         <span className={'pill ' + (tech.verified ? 'done' : 'quoted')}>
@@ -2229,6 +2298,7 @@ function TechSearch({ user, navigate }: { user: S.User; navigate: (p: string) =>
               <button key={tc.id} className="req" onClick={() => navigate('/tech/' + tc.id)}>
                 <div className="top">
                   <span className="cat">{tc.name}</span>
+                  {tc.verified && <VerifiedBadge />}
                   <RatingLine userId={tc.id} />
                 </div>
                 <div className="meta">
