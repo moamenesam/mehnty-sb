@@ -136,7 +136,7 @@ async function loadImage(src: string): Promise<HTMLImageElement | null> {
 function photoGrid(doc: Doc, photos: HTMLImageElement[], caption: string): void {
   const gap = 36;
   const cellW = (W - M * 2 - gap) / 2;
-  const cellH = 380;
+  const cellH = 340;
   let col = 0;
   for (const img of photos) {
     if (col === 0) need(doc, cellH + 70);
@@ -232,7 +232,7 @@ export async function downloadRequestPdf(r: S.Req): Promise<void> {
       if (img) images.push(img);
     }
     if (!images.length) continue;
-    heading(doc, group.title, 450);
+    heading(doc, group.title, 410);
     photoGrid(doc, images, group.caption);
   }
 
